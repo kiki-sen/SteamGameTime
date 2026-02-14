@@ -1,5 +1,12 @@
 import { PlatformsDto } from './platforms.dto';
 
+export interface ProtonDbRatingDto {
+  tier?: string;
+  confidence?: string;
+  reportCount?: number;
+  trendingTier?: string;
+}
+
 export interface GameDetailsDto {
   appId: number;
   name?: string;
@@ -15,6 +22,7 @@ export interface GameDetailsDto {
   achievements: AchievementDto[];
   platforms?: PlatformsDto;
   supportsLinux?: boolean;
+  protonDbRating?: ProtonDbRatingDto;
 }
 
 export interface AchievementDto {

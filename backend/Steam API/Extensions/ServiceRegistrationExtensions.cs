@@ -13,7 +13,8 @@ public static class ServiceRegistrationExtensions
         {
             services.AddSingleton<IFlurlClientCache>(_ => new FlurlClientCache()
                 .Add("steam-store", "https://store.steampowered.com")
-                .Add("steam-api", "https://api.steampowered.com"));
+                .Add("steam-api", "https://api.steampowered.com")
+                .Add("protondb", "https://www.protondb.com"));
             services.AddMemoryCache();
 
             services.AddScoped<IJwtTokenService, JwtTokenService>();
@@ -23,6 +24,7 @@ public static class ServiceRegistrationExtensions
             services.AddScoped<IFriendsService, FriendsService>();
             services.AddScoped<ISteamProfileService, SteamProfileService>();
             services.AddSingleton<ISteamStoreFrontService, SteamStoreFrontService>();
+            services.AddSingleton<IProtonDbService, ProtonDbService>();
 
             services.AddTransient<GlobalExceptionMiddleware>();
             services.AddHtmlSanitizer();

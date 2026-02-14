@@ -16,6 +16,10 @@ namespace Steam_API.Dto.Output
         public IReadOnlyList<AchievementDto> Achievements { get; init; } = [];
         public PlatformsDto? Platforms { get; set; }
         public bool SupportsLinux => Platforms?.linux == true;
+        /// <summary>
+        /// ProtonDB rating for Linux compatibility via Proton.
+        /// </summary>
+        public ProtonDbRatingDto? ProtonDbRating { get; set; }
     }
 }
 
