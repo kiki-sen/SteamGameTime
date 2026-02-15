@@ -14,7 +14,7 @@ namespace Steam_API.Services
         Task<GameDetailsDto> GetGameDetailsAsync(string steamId64, int appId, bool includeGlobal = false, string lang = "english");
     }
 
-    public sealed class SteamGameService(IConfiguration cfg, HtmlSanitizer sanitizer, ILogger<SteamGameService> logger, IFlurlClientCache clientCache, ISteamStoreFrontService steamappDetailsFrontService) : ISteamGameService
+    public sealed class SteamGameService(IConfiguration cfg, HtmlSanitizer sanitizer, ILogger<SteamGameService> logger, IFlurlClientCache clientCache, ISteamStoreFrontService steamappDetailsFrontService, IProtonDbService protonDbService) : ISteamGameService
     {
         private readonly string _apiKey = cfg["Steam:ApiKey"] ?? throw new("Steam:ApiKey missing");
         private readonly IFlurlClient _client = clientCache.Get("steam-api");
@@ -41,7 +41,10 @@ namespace Steam_API.Services
             // 5) CCU (current players)
             Task<CurrentPlayersResponse?> ccuTask = GetCurrentUsers(appId);
 
-            await Task.WhenAll(schemaTask, userAchTask, globalTask);
+            // 6) ProtonDB rating
+            Task<ProtonDbRatingDto?> protonDbTask = protonDbService.GetRatingAsync(appId);
+
+            await Task.WhenAll(schemaTask, userAchTask, globalTask, protonDbTask);
 
             var schema = schemaTask.Result.Game?.AvailableGameStats?.Achievements ?? [];
             var userAch = userAchTask?.Result?.PlayerStats?.Achievements ?? [];
@@ -52,6 +55,7 @@ namespace Steam_API.Services
                 .ToDictionary(a => a.Name, a => a.Percent)
                 ?? [];
             var ccu = ccuTask.Result?.Response?.PlayerCount;
+            var protonDbRating = protonDbTask.Result;
 
             // Build map of user states (apiname -> achieved + unlocktime)
             var userMap = userAch.ToDictionary(a => a.ApiName, a => (a.Achieved == 1, a.UnlockTimeUnix));
@@ -98,6 +102,7 @@ namespace Steam_API.Services
                     windows = appDetails.Platforms.windows,
                     mac = appDetails.Platforms.mac
                 } : null,
+                ProtonDbRating = protonDbRating,
             };
         }
 

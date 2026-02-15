@@ -152,6 +152,18 @@ export class GameDetailComponent implements OnInit, AfterViewInit {
     return platforms;
   }
 
+  // ProtonDB rating display helpers
+  getProtonDbTierDisplay(): string {
+    const tier = this.gameDetails?.protonDbRating?.tier?.toLowerCase();
+    if (!tier) return '';
+    return tier.charAt(0).toUpperCase() + tier.slice(1);
+  }
+
+  getProtonDbUrl(): string {
+    if (!this.gameDetails?.appId) return 'https://www.protondb.com';
+    return `https://www.protondb.com/app/${this.gameDetails.appId}`;
+  }
+
   // Get Steam library hero image (wider format, better for full-width display)
   getLibraryHeroImage(): string | null {
     if (!this.gameDetails?.appId) return null;

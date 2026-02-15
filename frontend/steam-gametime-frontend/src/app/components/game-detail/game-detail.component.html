@@ -121,6 +121,22 @@
             </div>
           </td>
         </tr>
+        
+        <tr *ngIf="gameDetails.protonDbRating?.tier">
+          <td>ProtonDB</td>
+          <td>
+            <div class="protondb-container">
+              <a [href]="getProtonDbUrl()" target="_blank" rel="noopener noreferrer" class="protondb-link">
+                <span class="protondb-badge" [attr.data-tier]="gameDetails.protonDbRating?.tier?.toLowerCase()">
+                  {{ getProtonDbTierDisplay() }}
+                </span>
+              </a>
+              <span *ngIf="gameDetails.protonDbRating?.reportCount" class="protondb-reports">
+                {{ gameDetails.protonDbRating?.reportCount }} reports
+              </span>
+            </div>
+          </td>
+        </tr>
       </table>
       
       <!-- Detailed Description -->

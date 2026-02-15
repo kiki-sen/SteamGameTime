@@ -398,6 +398,82 @@ a:hover {
   color: #ffb84d;
 }
 
+/* ProtonDB rating badges */
+.protondb-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.protondb-link {
+  text-decoration: none !important;
+}
+
+.protondb-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.protondb-badge:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* ProtonDB tier colors based on official ProtonDB palette */
+.protondb-badge[data-tier="native"] {
+  background: linear-gradient(135deg, #5c5c5c 0%, #3d3d3d 100%);
+  border: 1px solid #7a7a7a;
+  color: #ffffff;
+}
+
+.protondb-badge[data-tier="platinum"] {
+  background: linear-gradient(135deg, #b4c7dc 0%, #8fa8c8 100%);
+  border: 1px solid #c8d8e8;
+  color: #1a2a3a;
+}
+
+.protondb-badge[data-tier="gold"] {
+  background: linear-gradient(135deg, #cfb53b 0%, #a89632 100%);
+  border: 1px solid #e0c84c;
+  color: #1a1a0a;
+}
+
+.protondb-badge[data-tier="silver"] {
+  background: linear-gradient(135deg, #a0a0a0 0%, #808080 100%);
+  border: 1px solid #b8b8b8;
+  color: #1a1a1a;
+}
+
+.protondb-badge[data-tier="bronze"] {
+  background: linear-gradient(135deg, #cd7f32 0%, #a66628 100%);
+  border: 1px solid #d99046;
+  color: #1a1a1a;
+}
+
+.protondb-badge[data-tier="borked"] {
+  background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
+  border: 1px solid #ff3333;
+  color: #ffffff;
+}
+
+.protondb-badge[data-tier="pending"] {
+  background: rgba(102, 102, 102, 0.3);
+  border: 1px solid #666666;
+  color: #c7d5e0;
+}
+
+.protondb-reports {
+  font-size: 0.8rem;
+  color: #8f98a0;
+}
+
 @media (max-width: 768px) {
   .game-title {
     font-size: 2rem;
