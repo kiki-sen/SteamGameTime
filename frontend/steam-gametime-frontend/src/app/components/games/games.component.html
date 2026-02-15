@@ -6,14 +6,29 @@
       [(ngModel)]="q" 
       (ngModelChange)="reload()" 
     />
-    <select class="sort-select" [(ngModel)]="sort" (change)="reload()">
-      <option value="hoursTotal:desc">Most Played</option>
-      <option value="hoursTotal">Least Played</option>
-      <option value="hours2w:desc">Recent Activity</option>
-      <option value="hours2w">Least Recent</option>
-      <option value="name">Name A-Z</option>
-      <option value="name:desc">Name Z-A</option>
-    </select>
+    <div class="select-group">
+      <span class="select-label">Sort:</span>
+      <select class="sort-select" [(ngModel)]="sort" (change)="reload()">
+        <option value="hoursTotal:desc">Most Played</option>
+        <option value="hoursTotal">Least Played</option>
+        <option value="hours2w:desc">Recent Activity</option>
+        <option value="hours2w">Least Recent</option>
+        <option value="name">Name A-Z</option>
+        <option value="name:desc">Name Z-A</option>
+      </select>
+    </div>
+    <div class="select-group">
+      <span class="select-label">ProtonDB:</span>
+      <select class="filter-select" [(ngModel)]="protonDbFilter" (change)="onProtonDbFilterChange()">
+        <option value="">All</option>
+        <option value="platinum">Platinum</option>
+        <option value="gold">Gold</option>
+        <option value="silver">Silver</option>
+        <option value="bronze">Bronze</option>
+        <option value="native">Native</option>
+        <option value="borked">Borked</option>
+      </select>
+    </div>
     <label class="linux-filter">
       <input 
         type="checkbox" 
@@ -53,14 +68,17 @@
       </div>
       
       <div class="platform-indicators">
+        <span *ngIf="getProtonDbTier(g.appId)" class="protondb-badge" [attr.data-tier]="getProtonDbTier(g.appId)">{{ getProtonDbTierDisplay(g.appId) }}</span>
+        <span *ngIf="isLoadingProtonDb(g.appId) && !getProtonDbTier(g.appId)" class="loading-badge">...</span>
         <span *ngIf="hasLinuxSupport(g.appId)" class="linux-badge">Linux</span>
-        <span *ngIf="isLoadingPlatform(g.appId)" class="loading-badge">...</span>
       </div>
     </div>
   </div>
 
   <div class="game-count" *ngIf="page">
-    <span *ngIf="!linuxOnly">{{ page.total }} games in library</span>
-    <span *ngIf="linuxOnly">{{ getFilteredGames().length }} Linux games (out of {{ page.total }} total)</span>
+    <span *ngIf="!linuxOnly && !protonDbFilter">{{ page.total }} games in library</span>
+    <span *ngIf="linuxOnly && !protonDbFilter">{{ getFilteredGames().length }} Linux games (out of {{ page.total }} total)</span>
+    <span *ngIf="protonDbFilter && !linuxOnly">{{ getFilteredGames().length }} {{ protonDbFilter }} games (out of {{ page.total }} total)</span>
+    <span *ngIf="protonDbFilter && linuxOnly">{{ getFilteredGames().length }} {{ protonDbFilter }} Linux games (out of {{ page.total }} total)</span>
   </div>
 </div>

@@ -12,7 +12,7 @@ namespace Steam_API.Controllers
     /// <summary>Steam data endpoints (require JWT).</summary>
     [ApiController]
     [Route("api/steam")]
-    public class SteamController(SteamApiClient client, SteamGameService steamGameService, ISteamStoreFrontService steamStoreFrontService) : ControllerBase
+    public class SteamController(SteamApiClient client, SteamGameService steamGameService, ISteamStoreFrontService steamStoreFrontService, IProtonDbService protonDbService) : ControllerBase
     {
         private static string? BuildSteamIconUrl(int appId, string? imgIconHash)
             => string.IsNullOrWhiteSpace(imgIconHash)
@@ -188,6 +188,49 @@ namespace Steam_API.Controllers
                     title: "Too many requests",
                     detail: "Steam ratelimit reached. Too many requests.",
                     statusCode: StatusCodes.Status429TooManyRequests);
+            }
+            catch (Exception ex)
+            {
+                return Problem(
+                    title: "Unexpected error",
+                    detail: ex.Message,
+                    statusCode: StatusCodes.Status500InternalServerError);
+            }
+        }
+
+        /// <summary>
+        /// Gets ProtonDB compatibility rating for a given Steam app id.
+        /// </summary>
+        /// <param name="appId">Steam app id (e.g. 570 for Dota 2).</param>
+        /// <param name="ct">Cancellation token</param>
+        /// <returns>ProtonDB rating or null if not found.</returns>
+        [HttpGet("{appId:int}/protondb")]
+        [Produces("application/json")]
+        [ProducesResponseType(typeof(ProtonDbRatingDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+        [SwaggerOperation(
+            Summary = "Get ProtonDB rating for a game",
+            Description = "Returns the ProtonDB compatibility rating (platinum, gold, silver, bronze, borked, native) for a game."
+        )]
+        public async Task<ActionResult<ProtonDbRatingDto>> GetProtonDbRating([FromRoute] int appId, CancellationToken ct)
+        {
+            try
+            {
+                var rating = await protonDbService.GetRatingAsync(appId, ct);
+
+                if (rating is null)
+                {
+                    return NotFound(new ProblemDetails
+                    {
+                        Title = "Game not found on ProtonDB",
+                        Detail = $"No ProtonDB rating available for appid {appId}.",
+                        Status = StatusCodes.Status404NotFound,
+                        Type = "https://httpstatuses.com/404"
+                    });
+                }
+
+                return Ok(rating);
             }
             catch (Exception ex)
             {

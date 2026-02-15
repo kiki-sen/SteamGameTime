@@ -6,6 +6,7 @@ import { SteamService } from '../../services/steam.service';
 import { PageResultDto } from '../../models/pageresult.dto';
 import { GameHoursDto } from '../../models/game-hours.dto';
 import { PlatformsDto } from '../../models/platforms.dto';
+import { ProtonDbRatingDto } from '../../models/protondb-rating.dto';
 
 @Component({
   selector: 'app-games',
@@ -27,6 +28,7 @@ export class GamesComponent implements OnInit, AfterViewInit, OnDestroy {
   q = '';
   sort = 'hoursTotal:desc';
   linuxOnly = false;
+  protonDbFilter = '';
 
   // Platform data caching and loading
   linuxSupportCache = new Map<number, boolean>();
@@ -35,6 +37,12 @@ export class GamesComponent implements OnInit, AfterViewInit, OnDestroy {
   isProcessingQueue = false;
   loadingProgress = 0;
   totalToLoad = 0;
+
+  // ProtonDB data caching and loading
+  protonDbCache = new Map<number, ProtonDbRatingDto | null>();
+  loadingProtonDb = new Set<number>();
+  protonDbLoadQueue: number[] = [];
+  isProcessingProtonDbQueue = false;
 
   private resizeObs?: ResizeObserver;
   private readonly minCardWidth = 140; // Steam capsule width for 8 columns
@@ -90,8 +98,9 @@ export class GamesComponent implements OnInit, AfterViewInit, OnDestroy {
       next: res => { 
         this.page = res; 
         this.busy = false;
-        // Always start loading platform data opportunistically
+        // Always start loading platform and ProtonDB data opportunistically
         this.loadPlatformDataForGames();
+        this.loadProtonDbDataForGames();
       },
       error: err => { console.error(err); this.busy = false; }
     });
@@ -140,8 +149,8 @@ export class GamesComponent implements OnInit, AfterViewInit, OnDestroy {
         this.loadingPlatforms.delete(appId);
         this.loadingProgress++;
 
-        // Throttle requests to avoid rate limiting (150ms delay)
-        setTimeout(() => this.processQueue(), 150);
+        // Throttle requests to avoid rate limiting (200ms delay)
+        setTimeout(() => this.processQueue(), 200);
       },
       error: (err) => {
         console.error(`Failed to load platforms for ${appId}:`, err);
@@ -157,10 +166,29 @@ export class GamesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   getFilteredGames(): GameHoursDto[] {
     if (!this.page?.items) return [];
-    if (!this.linuxOnly) return this.page.items;
+    
+    let filtered = this.page.items;
+    
+    // Filter by Linux support
+    if (this.linuxOnly) {
+      filtered = filtered.filter(g => this.linuxSupportCache.get(g.appId) === true);
+    }
+    
+    // Filter by ProtonDB rating
+    if (this.protonDbFilter) {
+      filtered = filtered.filter(g => {
+        const tier = this.getProtonDbTier(g.appId);
+        return tier === this.protonDbFilter;
+      });
+    }
+    
+    return filtered;
+  }
 
-    // Only show games with confirmed Linux support
-    return this.page.items.filter(g => this.linuxSupportCache.get(g.appId) === true);
+  onProtonDbFilterChange() {
+    if (this.protonDbFilter) {
+      this.loadProtonDbDataForGames();
+    }
   }
 
   isLoadingPlatform(appId: number): boolean {
@@ -171,9 +199,67 @@ export class GamesComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.linuxSupportCache.get(appId) === true;
   }
 
+  // ProtonDB data loading (similar pattern to platform loading)
+  loadProtonDbDataForGames() {
+    if (!this.page?.items) return;
+
+    const gamesToCheck = this.page.items.filter(
+      g => !this.protonDbCache.has(g.appId) && !this.loadingProtonDb.has(g.appId)
+    );
+
+    if (gamesToCheck.length === 0) return;
+
+    this.protonDbLoadQueue.push(...gamesToCheck.map(g => g.appId));
+
+    if (!this.isProcessingProtonDbQueue) {
+      this.processProtonDbQueue();
+    }
+  }
+
+  private processProtonDbQueue() {
+    if (this.protonDbLoadQueue.length === 0) {
+      this.isProcessingProtonDbQueue = false;
+      return;
+    }
+
+    this.isProcessingProtonDbQueue = true;
+    const appId = this.protonDbLoadQueue.shift()!;
+    this.loadingProtonDb.add(appId);
+
+    this.steam.getProtonDbRating(appId).subscribe({
+      next: (rating: ProtonDbRatingDto) => {
+        this.protonDbCache.set(appId, rating);
+        this.loadingProtonDb.delete(appId);
+        setTimeout(() => this.processProtonDbQueue(), 50);
+      },
+      error: () => {
+        this.loadingProtonDb.delete(appId);
+        this.protonDbCache.set(appId, null);
+        setTimeout(() => this.processProtonDbQueue(), 50);
+      }
+    });
+  }
+
+  getProtonDbTier(appId: number): string | null {
+    const rating = this.protonDbCache.get(appId);
+    return rating?.tier?.toLowerCase() || null;
+  }
+
+  getProtonDbTierDisplay(appId: number): string {
+    const tier = this.getProtonDbTier(appId);
+    if (!tier) return '';
+    return tier.charAt(0).toUpperCase() + tier.slice(1);
+  }
+
+  isLoadingProtonDb(appId: number): boolean {
+    return this.loadingProtonDb.has(appId);
+  }
+
   ngOnDestroy() {
     this.platformLoadQueue = [];
     this.isProcessingQueue = false;
+    this.protonDbLoadQueue = [];
+    this.isProcessingProtonDbQueue = false;
   }
 
   hours(mins: number) { return Math.round((mins / 60) * 10) / 10; }
